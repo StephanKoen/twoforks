@@ -1,0 +1,10 @@
+{
+  "id": "/", "name": "Two Forks, One Plate", "short_name": "Two Forks", "description": "The Steph and Meg storybook",
+  "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#F4EBDA", "theme_color": "#F4EBDA",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}

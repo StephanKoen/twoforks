@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two Forks, One Plate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4EBDA">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Two Forks">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Shippori+Mincho:wght@500;800&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--film:#14223D;--film2:#1E3054;--line:#4A5F8A;--paper:#F4EBDA;--soft:#CFD6E4;--red:#C8341C;--gold:#FFB99C;--rule:#D9CBB2;--brown:#5A5348;--serif:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--film);color:var(--paper);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:var(--serif);font-weight:800;line-height:1.08;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(40px,11vw,60px)}h2{font-size:27px}p{margin:0}
+button,input,textarea,select{font:inherit}button{cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--film2);color:var(--paper);font-weight:600;padding:0 18px}
+button.go{background:var(--red);border-color:var(--red);color:#fff}button.text{background:none;border:0;padding:0;color:var(--gold)}button:disabled{opacity:.55;cursor:default}
+input,textarea{width:100%;background:var(--film2);color:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}textarea{resize:vertical;line-height:1.5}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}label{font-weight:600;display:grid;gap:6px}
+.wrap{max-width:1080px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(130px + env(safe-area-inset-bottom))}.stack{display:grid;gap:18px}.narrow{max-width:640px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.it{font:500 18px/1.45 var(--serif);color:var(--soft)}.small{font-size:14px;color:var(--soft)}
+#msg{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:var(--gold);color:var(--film);padding:12px 16px;border-radius:12px;font-weight:600;z-index:5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<style>
+#news{background:var(--paper);color:var(--film);border-radius:14px;padding:12px 16px;text-align:left;min-height:56px;border:0}
+.hero{position:relative;margin:calc(-28px - env(safe-area-inset-top)) calc(50% - 50vw) 4px;height:clamp(600px,150vw,660px);background:var(--paper);color:var(--film);overflow:hidden}
+.hero .in{position:relative;z-index:2;max-width:1080px;height:100%;margin:auto;padding:calc(30px + env(safe-area-inset-top)) 20px 0}
+.hero h1{font-size:clamp(40px,12.5vw,92px);line-height:1;letter-spacing:-.02em}.hero h1 span{display:block}
+.hero .it{color:var(--film);margin-top:14px;max-width:15em;text-wrap:balance}
+.tate{position:absolute;top:calc(32px + env(safe-area-inset-top));right:20px;writing-mode:vertical-rl;font:500 17px/1.3 var(--serif);letter-spacing:.22em;display:flex;align-items:center;gap:14px}
+.seal{writing-mode:horizontal-tb;background:var(--red);color:var(--paper);width:42px;height:42px;border-radius:5px;display:grid;place-items:center;font:800 17px/1 var(--serif);letter-spacing:0}
+.sun{position:absolute;width:min(112vw,560px);bottom:-14px;left:50%;translate:-50% 0}
+.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px;z-index:1}
+@media(min-width:760px){.hero{height:560px}.hero .in{padding-top:64px}.sun{left:auto;right:max(60px,calc(50% - 500px));translate:none;bottom:10px}.tate{top:64px}}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px 14px}
+.card{background:var(--paper);color:var(--film);border:0;border-radius:3px;padding:0 0 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-weight:400;overflow:hidden}
+.pic{align-self:stretch;aspect-ratio:1/1.05;display:grid;place-items:center;font-style:normal;margin-bottom:6px;background:var(--red)}
+.pic::before{content:attr(data-n);grid-area:1/1;z-index:1;width:88px;height:88px;border-radius:50%;background:var(--paper);color:var(--film);display:grid;place-items:center;font:800 var(--fs,46px)/1 var(--serif)}
+.p0{background:repeating-radial-gradient(circle at 50% 118%,#C8341C 0 13px,#F4EBDA 13px 16px)}
+.p1{background:repeating-linear-gradient(90deg,#2F4F86 0 14px,#F4EBDA 14px 16px,#2F4F86 16px 20px,#F4EBDA 20px 22px)}
+.p2{background:conic-gradient(#E9A23B 25%,#F6D79A 0 50%,#E9A23B 0 75%,#F6D79A 0) 0 0/44px 44px}
+.p3{background:radial-gradient(circle,#F4EBDA 0 4px,transparent 5px) 0 0/26px 26px,radial-gradient(circle,#F4EBDA 0 4px,transparent 5px) 13px 13px/26px 26px,#3F6B5C}
+.card b{font:800 19px/1.2 var(--serif);overflow-wrap:anywhere;padding:0 12px}.card span{font-size:13px;color:var(--brown);padding:0 12px}.card.raw span{color:#A12812}
+#fab{position:fixed;z-index:4;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;height:62px;border-radius:31px;padding:0 28px;display:flex;align-items:center;gap:10px;font-size:18px;box-shadow:0 6px 24px #000a;white-space:nowrap}
+</style>
+<section id="door" class="stack narrow" hidden>
+  <h1>Two Forks, One Plate</h1>
+  <p id="d-text" class="it"></p>
+  <form id="d-form" class="stack">
+    <label id="d-codebox">Setup code<input id="d-code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label id="d-namebox">First name<input id="d-name" autocomplete="username"></label>
+    <label>Password<input id="d-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button id="d-go" class="go"></button>
+  </form>
+  <p class="small">Forgotten your password? Ask the other person to send you a new invite from their settings.</p>
+</section>
+
+<section id="book" class="stack" hidden>
+  <header class="hero">
+    <svg class="sun" viewBox="-280 -250 560 500" aria-hidden="true">
+      <circle r="205" fill="#C8341C"/><g fill="none" stroke="#F4EBDA"><circle r="186" stroke-width="3"/><circle r="128" stroke-width="2"/></g>
+      <g fill="#F4EBDA"><rect x="-280" y="-128" width="190" height="20" rx="10"/><rect x="-250" y="-108" width="112" height="20" rx="10"/></g>
+      <g fill="#14223D" stroke="#F4EBDA" stroke-width="5" paint-order="stroke" stroke-linejoin="round"><path transform="translate(-24 -26) rotate(58)" d="M-21-230v70q0 34 15 42L-5 60-9 215q9 16 18 0L5 60 6-118q15-8 15-42v-70h-6v60h-6v-60h-6v60h-6v-60h-6v60h-6v-60z"/><path transform="translate(18 34) rotate(66)" d="M-21-230v70q0 34 15 42L-5 60-9 215q9 16 18 0L5 60 6-118q15-8 15-42v-70h-6v60h-6v-60h-6v60h-6v-60h-6v60h-6v-60z"/></g>
+    </svg>
+    <svg class="sea" aria-hidden="true"><defs>
+      <g id="w" fill="#14223D" stroke="#F4EBDA" stroke-width="2"><circle r="30"/><circle r="21"/><circle r="12"/><circle r="4" fill="#F4EBDA"/></g>
+      <pattern id="crest" width="60" height="30" patternUnits="userSpaceOnUse"><use href="#w" x="30" y="30"/><use href="#w" x="0" y="45"/><use href="#w" x="60" y="45"/></pattern>
+      <pattern id="wave" width="60" height="30" y="30" patternUnits="userSpaceOnUse"><use href="#w" x="30" y="0"/><use href="#w" x="0" y="15"/><use href="#w" x="60" y="15"/><use href="#w" x="30" y="30"/><use href="#w" x="0" y="45"/><use href="#w" x="60" y="45"/></pattern></defs>
+      <rect width="100%" height="30" fill="url(#crest)"/><rect y="30" width="100%" height="90" fill="url(#wave)"/>
+    </svg>
+    <div class="in"><h1><span>Two Forks,</span><span>One Plate</span></h1><p class="it">The Steph and Meg storybook, so far.</p>
+    <div class="tate" lang="ja" aria-hidden="true">フォーク二本、皿一枚<span class="seal">C&amp;K</span></div></div>
+  </header>
+  <button id="news" hidden></button>
+  <p id="off" class="small" hidden>No connection. This is the copy saved on this phone.</p>
+  <input id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients">
+  <p id="state" class="it">Opening the book…</p>
+  <div id="list"></div>
+  <div><button class="text" data-go="settings">Invites, notifications and settings</button></div>
+  <button id="fab" class="go" data-go="add"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Add a recipe</button>
+</section>
+
+<style>
+#mic{width:124px;height:124px;border-radius:50%;border:6px solid var(--gold);background:var(--red);display:grid;place-items:center;margin:auto;padding:0}
+#mic.on{background:var(--gold);color:var(--film);animation:beat 1.2s infinite}@keyframes beat{50%{box-shadow:0 0 0 14px #f2b70533}}
+#hint{text-align:center}.who{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.who button{border:0;border-radius:0;background:none}.who [aria-pressed=true]{background:var(--gold);color:var(--film)}
+</style>
+<section id="add" class="stack narrow" hidden>
+  <div><button class="text" data-go="book">‹ Back to the book</button></div>
+  <h1>So, what did we cook up?</h1>
+  <p class="it">Tell it like a story. Ramble. We'll tidy up.</p>
+  <button data-go="web">Bring one in from a website</button>
+  <button id="mic" aria-label="Talk"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <p id="hint" class="small">Tap here, then tap the microphone on your phone's keyboard and talk.</p>
+  <textarea id="say" rows="8" aria-label="Your recipe, in your own words" placeholder="Tonight I made… you need 500 grams of… first you…"></textarea>
+  <button id="save" class="go">Save to the book</button>
+</section>
+
+<section id="web" class="stack narrow" hidden>
+  <div><button class="text" data-go="add">‹ Back</button></div>
+  <h1>Found one online?</h1>
+  <p class="it">Bring it in, make it yours, then save it. Nothing goes in the book until you say so.</p>
+  <label>Link to the recipe<input id="w-url" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
+  <label>Recipe text<textarea id="w-text" rows="8" placeholder="Copy the ingredients and method from the website and paste them here"></textarea></label>
+  <p class="small">A link is usually enough. Some websites block apps from reading them, and then you can paste the text instead.</p>
+  <button id="w-go" class="go">Bring it in</button>
+</section>
+
+<style>
+#recipe article{background:var(--paper);color:var(--film);padding:26px 22px 30px;border-radius:4px;display:grid;gap:24px;color-scheme:light}
+#recipe article .it,#recipe article .small{color:var(--brown)}#recipe article textarea{background:#fff;color:var(--film);border-color:#A8977F}
+.tale{background:var(--film);color:var(--paper);padding:18px 20px;font:19px/1.45 var(--serif)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:30px}
+.ing{list-style:none;margin:0;padding:0}.ing li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule)}.ing b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:6px 6px 6px 14px;font-weight:600;margin:12px 0 4px}.scale button{width:46px;padding:0;font-size:22px}
+.steps{margin:12px 0 0;padding-left:26px;display:grid;gap:12px}.steps::marker,.steps li::marker{font-family:var(--serif);color:var(--red)}
+.miss{border:2px dashed #E0654F;padding:12px 16px}.notes{margin:10px 0;padding:0;list-style:none;display:grid;gap:8px}.words{white-space:pre-wrap;overflow-wrap:anywhere}
+article .plain{background:none;color:var(--film);border-color:var(--film)}summary{cursor:pointer;min-height:44px;font-weight:600;display:flex;align-items:center}
+</style>
+<section id="settings" class="stack narrow" hidden>
+  <div><button class="text" data-go="book">‹ Back to the book</button></div>
+  <h1>Settings</h1>
+  <p id="s-who" class="it"></p>
+  <h2>Invite someone in</h2>
+  <p class="small">Makes a private link that lets one person choose a password. It works once, for 7 days. Use it for a forgotten password too.</p>
+  <label>Their first name<input id="s-name" autocomplete="off" placeholder="Meg"></label>
+  <button id="s-invite">Make an invite link</button>
+  <div id="s-linkbox" class="stack" hidden><input id="s-link" readonly aria-label="Invite link"><button id="s-copy">Copy the link</button></div>
+  <h2>Notifications</h2>
+  <p id="s-note" class="small"></p>
+  <button id="s-push" hidden></button>
+  <h2>Keep a copy</h2>
+  <button id="s-save">Download all recipes</button>
+  <h2>This phone</h2>
+  <button id="s-out">Sign out</button>
+</section>
+
+<section id="recipe" class="stack" hidden></section>
+
+<section id="edit" class="stack narrow" hidden>
+  <div><button class="text" id="cancel">‹ Leave it as it was</button></div>
+  <h1 id="e-head">Fix it up</h1>
+  <div id="e-miss" class="miss" hidden></div>
+  <div id="e-askbox" class="stack" style="gap:10px" hidden><label>Tell Claude what to change<textarea id="e-ask" rows="2" placeholder="Make it for two, swap the butter for olive oil…"></textarea></label>
+  <div class="row"><button id="e-change">Change it</button><button id="e-undo" class="text" hidden>Undo that change</button></div></div>
+  <label>Name<input id="e-title"></label>
+  <label>One-liner<input id="e-tag"></label>
+  <label>The story<textarea id="e-story" rows="4"></textarea></label>
+  <div class="row" style="flex-wrap:nowrap"><label style="width:110px">Makes<input id="e-n" inputmode="decimal"></label><label style="flex:1">Of what<input id="e-unit" placeholder="servings"></label></div>
+  <label>Ingredients, one per line<textarea id="e-ing" rows="9" placeholder="600 g bread flour"></textarea></label>
+  <label>Steps, one per line<textarea id="e-steps" rows="10"></textarea></label>
+  <button id="e-save" class="go">Save changes</button>
+</section>
+</main>
+<div id="msg" role="status" hidden></div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

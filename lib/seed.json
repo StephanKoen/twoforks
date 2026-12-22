@@ -1,0 +1,157 @@
+[
+ {
+  "id": "fourteen-incher",
+  "title": "The Fourteen-Incher",
+  "tagline": "Because the sixteen didn't fit in the oven.",
+  "story": "In a kitchen in George, a man found the perfect recipe for a sixteen-inch New York pizza. The oven took one look at it and said no. So he did what any reasonable person would do: he made the pizza smaller and declared it a triumph.",
+  "by": "Stephan",
+  "created": 1792058400000,
+  "status": "done",
+  "raw": "",
+  "makes": {
+   "n": 6,
+   "unit": "14-inch pizzas"
+  },
+  "ingredients": [
+   {
+    "name": "bread flour",
+    "qty": 1305,
+    "unit": "g"
+   },
+   {
+    "name": "water (62%)",
+    "qty": 810,
+    "unit": "g"
+   },
+   {
+    "name": "olive oil",
+    "qty": 43,
+    "unit": "g"
+   },
+   {
+    "name": "salt",
+    "qty": 33,
+    "unit": "g"
+   },
+   {
+    "name": "sugar",
+    "qty": 26,
+    "unit": "g"
+   },
+   {
+    "name": "instant dry yeast",
+    "qty": 4.2,
+    "unit": "g"
+   }
+  ],
+  "steps": [
+   "The dry ones meet. Whisk the flour, sugar and yeast together.",
+   "Keep the salt away. Water goes in, then the salt, kept off the yeast like exes at a wedding.",
+   "The knead. Oil in, knead 8 to 10 minutes, or until your arms file a complaint.",
+   "A short nap. One hour, then divide into balls of 370 g each.",
+   "The long sleep. Fridge, 24 to 72 hours. Patience is a topping.",
+   "The wake-up. Take the dough out two hours before dinner.",
+   "Fire. Oven flat out, steel in for 45 minutes. Stretch to fourteen inches. Not sixteen. We've been over this."
+  ],
+  "missing": [],
+  "notes": []
+ },
+ {
+  "id": "stephans-focaccia",
+  "title": "Foca Off",
+  "tagline": "80% hydration and a very long nap.",
+  "story": "",
+  "by": "Stephan",
+  "created": 1797588000000,
+  "status": "done",
+  "raw": "",
+  "makes": {
+   "n": 8,
+   "unit": "servings"
+  },
+  "ingredients": [
+   {
+    "name": "bread flour (or 70% bread flour and 30% Caputo Blue)",
+    "qty": 600,
+    "unit": "g"
+   },
+   {
+    "name": "cold water, first addition",
+    "qty": 420,
+    "unit": "g"
+   },
+   {
+    "name": "cold water, held back",
+    "qty": 60,
+    "unit": "g"
+   },
+   {
+    "name": "instant dry yeast",
+    "qty": 3,
+    "unit": "g"
+   },
+   {
+    "name": "fine salt",
+    "qty": 15,
+    "unit": "g"
+   },
+   {
+    "name": "extra virgin olive oil, in the dough",
+    "qty": 30,
+    "unit": "g"
+   },
+   {
+    "name": "extra virgin olive oil, for the pan",
+    "qty": 40,
+    "unit": "g"
+   },
+   {
+    "name": "water, for the brine",
+    "qty": 25,
+    "unit": "g"
+   },
+   {
+    "name": "extra virgin olive oil, for the brine",
+    "qty": 30,
+    "unit": "g"
+   },
+   {
+    "name": "flaky sea salt",
+    "qty": 5,
+    "unit": "g"
+   },
+   {
+    "name": "fresh rosemary sprigs",
+    "qty": 2,
+    "unit": ""
+   }
+  ],
+  "steps": [
+   "Put the first water in the bowl, then the flour and yeast. Mix on low (15 to 20%) for 3 minutes until no dry flour remains.",
+   "Rest in the bowl for 15 minutes.",
+   "Add the fine salt. Mix on medium (35 to 40%) for 5 to 6 minutes until the dough pulls off the bowl and passes a windowpane test.",
+   "On low, drizzle in the held-back water a little at a time. Stream in the dough oil and mix 1 to 2 minutes until glossy. Aim for a dough temperature of 24 to 25°C.",
+   "Move to a lightly oiled container. Rest 1 hour at room temperature, with one set of coil folds halfway.",
+   "Cover and refrigerate 24 to 48 hours, then leave on the counter until roughly doubled.",
+   "Line a 33 × 23 cm tray with baking paper and spread the pan oil over it. Tip the dough in without deflating it, fold into a rough rectangle and flip so both sides are oiled.",
+   "Every 15 to 20 minutes, ease the dough towards the corners with oiled fingers, keeping it even.",
+   "Cover and proof about 2 hours, until puffy and jiggly. About 45 minutes before baking, preheat to 240°C top and bottom heat (220°C if fan only), rack on the lowest level.",
+   "Shake the brine water and oil until milky and pour over. Press fingers right down to the pan. Finish with flaky salt and rosemary.",
+   "Bake on the lowest rack 20 to 25 minutes, turning at about 12. If the base is pale, give it 2 to 3 minutes on the oven floor.",
+   "Leave in the tray 5 minutes, then lift out by the paper onto a rack."
+  ],
+  "missing": [],
+  "notes": [
+   {
+    "at": 1797588000000,
+    "by": "Stephan",
+    "text": "With 30% stone-ground millstone 00 instead of Caputo Blue, hold back only 30 to 40 g of water."
+   },
+   {
+    "at": 1797588000000,
+    "by": "Stephan",
+    "text": "The mixer hook struggles with a batch this small. Finish by hand, with 3 to 4 stretch and folds 15 minutes apart, or make 1.5 times the recipe."
+   }
+  ]
+ }
+]
