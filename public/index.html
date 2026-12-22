@@ -113,7 +113,7 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
   <div><button class="text" data-go="book">‹ Back to the book</button></div>
   <h1>So, what did we cook up?</h1>
   <p class="it">Tell it like a story. Ramble. We'll tidy up.</p>
-  <div class="row two"><button data-go="find">Search the internet</button><button data-go="web">I have a link</button></div>
+  <div class="row two"><button data-go="find">Search online</button><button data-go="web">I have a link</button></div>
   <button id="mic" aria-label="Talk"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hint" class="small">Tap here, then tap the microphone on your phone's keyboard and talk.</p>
   <textarea id="say" rows="8" aria-label="Your recipe, in your own words" placeholder="Tonight I made… you need 500 grams of… first you…"></textarea>
@@ -124,7 +124,7 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
 <section id="find" class="stack" hidden>
   <div><button class="text" data-go="add">‹ Back</button></div>
   <h1>Find something new</h1>
-  <form id="f-form" class="row" style="flex-wrap:nowrap"><input id="f-q" type="search" enterkeyhint="search" placeholder="What do you feel like cooking?" aria-label="Search the internet for recipes"><button id="f-go" class="go">Search</button></form>
+  <form id="f-form" class="row" style="flex-wrap:nowrap"><input id="f-q" type="search" enterkeyhint="search" placeholder="What do you feel like cooking?" aria-label="Search the internet for recipes"><button id="f-go" class="go" style="flex:none">Search</button></form>
   <div id="f-sort" class="who" style="justify-self:start" role="group" aria-label="Order" hidden><button data-sort="best" aria-pressed="true">Best rated</button><button data-sort="match" aria-pressed="false">Closest match</button></div>
   <p id="f-state" class="it">Search the internet, then import the one you like and make it yours.</p>
   <div id="f-list"></div>
