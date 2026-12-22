@@ -54,7 +54,15 @@
    "Fire. Oven flat out, steel in for 45 minutes. Stretch to fourteen inches. Not sixteen. We've been over this."
   ],
   "missing": [],
-  "notes": []
+  "notes": [],
+  "tags": [
+   "pizza",
+   "new york",
+   "dough",
+   "bread",
+   "dinner",
+   "baking"
+  ]
  },
  {
   "id": "stephans-focaccia",
@@ -152,6 +160,14 @@
     "by": "Stephan",
     "text": "The mixer hook struggles with a batch this small. Finish by hand, with 3 to 4 stretch and folds 15 minutes apart, or make 1.5 times the recipe."
    }
+  ],
+  "tags": [
+   "focaccia",
+   "bread",
+   "italian",
+   "rosemary",
+   "baking",
+   "side"
   ]
  }
 ]

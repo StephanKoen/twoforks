@@ -61,9 +61,14 @@ function draw(){
   if(view==='book')drawBook();
   if(view==='recipe'&&document.activeElement?.id!=='tweak')drawRecipe();
 }
+// Everything worth searching in a recipe, without accents or capitals.
+const plain=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const haystack=r=>plain([r.title,r.tagline,r.story,r.raw,r.by,r.makes?.unit,...arr(r.tags),...arr(r.ingredients).map(i=>i?.name),...arr(r.steps),...arr(r.notes).map(x=>x?.text),...arr(r.photos).map(x=>x?.caption)].join(' '));
 function drawBook(){
-  const q=$('q').value.trim().toLowerCase();
-  const hit=all.filter(r=>!q||JSON.stringify([r.title,r.tagline,r.raw,r.by,arr(r.ingredients).map(i=>i?.name)]).toLowerCase().includes(q)).reverse();
+  const q=plain($('q').value).trim(),words=q.split(/\s+/).filter(Boolean).map(w=>w.length>3?w.replace(/s$/,''):w);
+  const hit=all.filter(r=>{const h=words.length?haystack(r):'';return words.every(w=>h.includes(w))}).reverse();
+  const n0={};for(const r of all)for(const t of arr(r.tags))n0[t]=(n0[t]||0)+1;
+  $('tags').innerHTML=Object.keys(n0).sort((a,b)=>n0[b]-n0[a]||a.localeCompare(b)).slice(0,14).map(t=>`<button data-tag="${esc(t)}" aria-pressed="${plain(t)===q}">${esc(t)}</button>`).join('');
   if(loaded){$('state').hidden=hit.length>0;$('state').textContent=q?'Nothing in the book matches that.':"The first chapter hasn't been cooked yet."}
   $('list').innerHTML=hit.map(r=>`<button class="card ${r.status==='raw'?'raw':''}" data-go="r-${esc(r.id)}"><i class="pic ${cover(r)?'has':'p'+all.indexOf(r)%4}" data-n="${kan(all.indexOf(r)+1)}" style="--fs:${[46,46,38,28][kan(all.indexOf(r)+1).length]||22}px" aria-hidden="true">${cover(r)?`<img loading="lazy" alt="" src="${esc(img(cover(r),1))}">`:''}</i><b>${esc(r.title)}</b><span>${r.status==='raw'?'Waiting to be written up<br>':''}</span><span class="cook">${avatar(r.by)}${esc(r.by)}, ${esc(day(r.created))}</span></button>`).join('');
   const seen=+store.get('seen')||0,n=me?all.filter(r=>(r.addedBy||r.by)!==me&&r.created>seen).pop():null;
@@ -82,6 +87,7 @@ function drawRecipe(){
   el.innerHTML=back+`<article>
   <header class="stack" style="gap:10px"><p class="small">Frame ${String(all.indexOf(r)+1).padStart(3,'0')}. Created ${esc(day(r.created))} by ${esc(r.by)}</p><div class="row">${avatar(r.by)}<span class="small">Cooked by ${esc(r.by)}</span></div><h1>${esc(r.title)}</h1>${r.tagline?`<p class="it">${esc(r.tagline)}</p>`:''}${link(r.source)?`<p class="small">Based on a recipe from <a style="color:#A12812" href="${esc(link(r.source))}">${esc(host(r.source))}</a></p>`:''}</header>
   ${cover(r)?.stock?`<div><img class="stock" alt="" src="${esc(cover(r).stock)}"><p class="small" style="margin:8px 0">A stand-in picture until you add your own.</p><button class="plain" data-add="dish" ${upMsg?'disabled':''}>${upMsg?esc(upMsg):'Add our photo'}</button></div>`:cover(r)?`<button class="cover" data-photo="${esc(cover(r).id)}" aria-label="Open the main photo"><img alt="${esc(cover(r).caption||r.title)}" src="${esc(img(cover(r)))}"></button>`:`<button class="cover none" data-add="dish">${upMsg&&kind==='dish'?esc(upMsg):'Add a photo of the finished dish'}</button>`}
+  ${arr(r.tags).length?`<div class="tags">${arr(r.tags).map(t=>`<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
   ${raw?`<div class="stack"><h2>In ${esc(r.by)}'s own words</h2><p class="words">${esc(r.raw)}</p>${b?'<p class="it">Writing it up. This can take a minute…</p>':'<div><button class="go" data-do="write">Write it up</button></div>'}</div>`:`
   ${r.story?`<p class="tale">${esc(r.story)}</p>`:''}
   ${arr(r.missing).length?`<div class="miss"><b>Still to fill in</b><br>${arr(r.missing).map(esc).join('<br>')}</div>`:''}
@@ -140,11 +146,11 @@ $('say').oninput=()=>{base=$('say').value;store.set('draft',base)};
 
 /* editing */
 const put=r=>{
-  $('e-title').value=r.title||'';$('e-tag').value=r.tagline||'';$('e-story').value=r.story||(r.status==='raw'?r.raw:'');$('e-n').value=r.makes?.n||'';$('e-unit').value=r.makes?.unit||'';
+  $('e-title').value=r.title||'';$('e-tags').value=arr(r.tags).join(', ');$('e-tag').value=r.tagline||'';$('e-story').value=r.story||(r.status==='raw'?r.raw:'');$('e-n').value=r.makes?.n||'';$('e-unit').value=r.makes?.unit||'';
   $('e-ing').value=arr(r.ingredients).map(i=>[i.qty||'',i.unit,i.name].filter(Boolean).join(' ')).join('\n');$('e-steps').value=arr(r.steps).join('\n');
   $('e-miss').hidden=!arr(r.missing).length;$('e-miss').textContent=arr(r.missing).length?'Worth checking: '+r.missing.join(' '):'';
 };
-const read=()=>({title:$('e-title').value.trim(),tagline:$('e-tag').value.trim(),story:$('e-story').value.trim(),makes:{n:parseFloat($('e-n').value.replace(',','.'))||0,unit:$('e-unit').value.trim()},ingredients:lines('e-ing').map(parse),steps:lines('e-steps')});
+const read=()=>({title:$('e-title').value.trim(),tags:$('e-tags').value.split(',').map(t=>t.trim()).filter(Boolean),tagline:$('e-tag').value.trim(),story:$('e-story').value.trim(),makes:{n:parseFloat($('e-n').value.replace(',','.'))||0,unit:$('e-unit').value.trim()},ingredients:lines('e-ing').map(parse),steps:lines('e-steps')});
 const keepDraft=()=>{if(cur==='new'&&draft){draft={...draft,...read()};store.set('web',JSON.stringify(draft))}};
 function fillEdit(){
   const r=find(cur),fresh=cur==='new';if(!r){if(loaded||fresh)go(fresh?'web':'book');return}
@@ -209,6 +215,7 @@ $('cancel').onclick=()=>go(cur==='new'?'web':'r-'+cur);
 document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-cook]');
   if(w){const add=w.closest('#a-who');if(add)addCook=w.dataset.cook;else editCook=w.dataset.cook;drawWho(add?'a-who':'e-who',w.dataset.cook);if(!add&&cur==='new'&&draft){draft.by=editCook;keepDraft()}return}
+  const tg=e.target.closest('[data-tag]');if(tg){$('q').value=view==='book'&&plain($('q').value).trim()===plain(tg.dataset.tag)?'':tg.dataset.tag;if(view==='book')drawBook();else go('book');return}
   const ad=e.target.closest('[data-add]');if(ad){if(!upMsg){kind=ad.dataset.add;$('file').click()}return}
   const ph=e.target.closest('[data-photo]');if(ph)return openBox(ph.dataset.photo);
   const rc=e.target.closest('[data-uncook]');if(rc)return setCooks({name:rc.dataset.uncook,remove:true});
