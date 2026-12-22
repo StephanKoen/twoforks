@@ -8,3 +8,5 @@ Stephan and Meg's cookbook app. Plain HTML and JavaScript in `public/`, one Verc
 - **Adding people:** Settings, then Invite. An invite for an existing name resets that person's password.
 - **Starting recipes:** `lib/seed.json`, loaded once at setup.
 - **After changing files in `public/`:** raise the number in `C` in `sw.js`.
+- **Photos:** shrunk on the phone, stored in Postgres (`photos` table), served only to signed-in people. "Download all recipes" does not include them.
+- **Avatars:** put image files in `public/avatars/` and list them in `AVATARS` in `public/app.js`.

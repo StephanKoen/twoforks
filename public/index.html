@@ -52,6 +52,10 @@ input,textarea{width:100%;background:var(--film2);color:var(--paper);border:1px 
 .p2{background:conic-gradient(#E9A23B 25%,#F6D79A 0 50%,#E9A23B 0 75%,#F6D79A 0) 0 0/44px 44px}
 .p3{background:radial-gradient(circle,#F4EBDA 0 4px,transparent 5px) 0 0/26px 26px,radial-gradient(circle,#F4EBDA 0 4px,transparent 5px) 13px 13px/26px 26px,#3F6B5C}
 .card b{font:800 19px/1.2 var(--serif);overflow-wrap:anywhere;padding:0 12px}.card span{font-size:13px;color:var(--brown);padding:0 12px}.card.raw span{color:#A12812}
+.pic.has{position:relative;background:#14223D;overflow:hidden}.pic.has img{grid-area:1/1;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.pic.has::before{position:absolute;left:8px;bottom:8px;width:36px;height:36px;font-size:min(20px,var(--fs))}
+.card .cook{display:flex;align-items:center;gap:7px}.card .cook .av{padding:0;color:#fff}
+.av{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:800 14px/1 var(--serif);color:#fff;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 #fab{position:fixed;z-index:4;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;height:62px;border-radius:31px;padding:0 28px;display:flex;align-items:center;gap:10px;font-size:18px;box-shadow:0 6px 24px #000a;white-space:nowrap}
 </style>
 <section id="door" class="stack narrow" hidden>
@@ -104,6 +108,7 @@ input,textarea{width:100%;background:var(--film2);color:var(--paper);border:1px 
   <button id="mic" aria-label="Talk"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hint" class="small">Tap here, then tap the microphone on your phone's keyboard and talk.</p>
   <textarea id="say" rows="8" aria-label="Your recipe, in your own words" placeholder="Tonight I made… you need 500 grams of… first you…"></textarea>
+  <div class="row"><span>Cooked by</span><div class="who" id="a-who" role="group" aria-label="Cooked by"></div></div>
   <button id="save" class="go">Save to the book</button>
 </section>
 
@@ -123,6 +128,10 @@ input,textarea{width:100%;background:var(--film2);color:var(--paper);border:1px 
 .tale{background:var(--film);color:var(--paper);padding:18px 20px;font:19px/1.45 var(--serif)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:30px}
 .ing{list-style:none;margin:0;padding:0}.ing li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule)}.ing b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cover{display:block;width:100%;border:0;padding:0;border-radius:3px;overflow:hidden;background:#E7DBC4;color:var(--film)}.cover img{display:block;width:100%;max-height:460px;object-fit:cover}
+.cover.none{min-height:170px;border:2px dashed #A8977F;font:500 18px/1.4 var(--serif);padding:20px}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:12px 0}.album button{background:#fff;color:var(--film);border:0;border-radius:2px;padding:7px 7px 9px;text-align:left;font-weight:400;font-size:14px;line-height:1.35}.album img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:6px}
+#box{border:0;padding:0;background:var(--film);color:var(--paper);width:min(94vw,760px);max-height:94dvh;border-radius:10px}#box::backdrop{background:#0009}#box img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:#0B1426}
 .scale{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:6px 6px 6px 14px;font-weight:600;margin:12px 0 4px}.scale button{width:46px;padding:0;font-size:22px}
 .steps{margin:12px 0 0;padding-left:26px;display:grid;gap:12px}.steps::marker,.steps li::marker{font-family:var(--serif);color:var(--red)}
 .miss{border:2px dashed #E0654F;padding:12px 16px}.notes{margin:10px 0;padding:0;list-style:none;display:grid;gap:8px}.words{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -137,6 +146,11 @@ article .plain{background:none;color:var(--film);border-color:var(--film)}summar
   <label>Their first name<input id="s-name" autocomplete="off" placeholder="Meg"></label>
   <button id="s-invite">Make an invite link</button>
   <div id="s-linkbox" class="stack" hidden><input id="s-link" readonly aria-label="Invite link"><button id="s-copy">Copy the link</button></div>
+  <h2>Cooks without a login</h2>
+  <p class="small">They can be named as the cook on a recipe, but cannot sign in.</p>
+  <div id="s-cooks" class="row"></div>
+  <label>Add a cook<input id="s-cook" autocomplete="off" placeholder="First name"></label>
+  <button id="s-addcook">Add cook</button>
   <h2>Notifications</h2>
   <p id="s-note" class="small"></p>
   <button id="s-push" hidden></button>
@@ -155,6 +169,7 @@ article .plain{background:none;color:var(--film);border-color:var(--film)}summar
   <div id="e-askbox" class="stack" style="gap:10px" hidden><label>Tell Claude what to change<textarea id="e-ask" rows="2" placeholder="Make it for two, swap the butter for olive oil…"></textarea></label>
   <div class="row"><button id="e-change">Change it</button><button id="e-undo" class="text" hidden>Undo that change</button></div></div>
   <label>Name<input id="e-title"></label>
+  <div class="row"><b>Cooked by</b><div class="who" id="e-who" role="group" aria-label="Cooked by"></div></div>
   <label>One-liner<input id="e-tag"></label>
   <label>The story<textarea id="e-story" rows="4"></textarea></label>
   <div class="row" style="flex-wrap:nowrap"><label style="width:110px">Makes<input id="e-n" inputmode="decimal"></label><label style="flex:1">Of what<input id="e-unit" placeholder="servings"></label></div>
@@ -163,6 +178,11 @@ article .plain{background:none;color:var(--film);border-color:var(--film)}summar
   <button id="e-save" class="go">Save changes</button>
 </section>
 </main>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<dialog id="box" aria-label="Photo"><img id="b-img" alt=""><div class="stack" style="gap:12px;padding:16px">
+  <p id="b-by" class="small"></p>
+  <label>Caption<input id="b-cap" maxlength="300" placeholder="Who, where, how messy"></label>
+  <div class="row"><button id="b-close" class="go">Done</button><button id="b-cover">Make this the main photo</button><button id="b-del">Delete</button></div></div></dialog>
 <div id="msg" role="status" hidden></div>
 
 <script src="/app.js" defer></script>

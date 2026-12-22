@@ -22,11 +22,19 @@ async function api(path,method='GET',body){
   if(x.status===401&&me){me=null;door='login';route()}
   throw{code:x.status,message:d.error||'That did not work. Try again in a moment.'};
 }
+let cookList={people:[],extra:['Jack']},addCook='',editCook='',kind='dish',upMsg='',boxId='';
+const names=()=>[...new Set([...cookList.people,me,...cookList.extra])].filter(Boolean);
+// Drawn avatars go here by lower-case name, as files in /avatars. Until then each cook gets an initial.
+const AVATARS={};
+const avatar=n=>{const c=['#2F4F86','#C8341C','#3F6B5C','#9A5B12','#6B3F73'],i=Math.max(0,names().indexOf(n)),f=AVATARS[String(n).toLowerCase()];return `<span class="av" aria-hidden="true" style="background:${c[i%5]}">${f?`<img src="${f}" alt="">`:esc(String(n||'?')[0].toUpperCase())}</span>`};
+const drawWho=(el,on)=>{$(el).innerHTML=names().map(n=>`<button type="button" data-cook="${esc(n)}" aria-pressed="${n===on}">${esc(n)}</button>`).join('')};
+const cover=r=>{const p=arr(r.photos);return p.find(x=>x.id===r.cover)||p.find(x=>x.kind==='dish')||null};
+const img=(p,t)=>'/api/photos/'+encodeURIComponent(p.id)+(t?'?t=1':'');
 const setAll=l=>{all=l;store.set('book',JSON.stringify(l))};
 const keep=r=>{const i=all.findIndex(x=>x.id===r.id);setAll(i<0?[...all,r]:all.map(x=>x.id===r.id?r:x));rev='';return r};
 let pulling=null;
 const pull=()=>pulling||=(async()=>{
-  try{const d=await api('recipes?rev='+encodeURIComponent(rev));$('off').hidden=true;
+  try{const d=await api('recipes?rev='+encodeURIComponent(rev));$('off').hidden=true;if(d.cooks)cookList=d.cooks;
     if(d.recipes){setAll(d.recipes);rev=d.rev;loaded=true;if(view==='edit'){if($('edit').dataset.filled!==cur)fillEdit()}else draw()}else if(!loaded){loaded=true;draw()}
   }catch(e){if(e.code==='offline'){$('off').hidden=!loaded;if(!loaded)$('state').textContent='No connection. The recipes will load when you are back online.'}else if(!loaded)$('state').textContent=why(e)}
   finally{pulling=null}
@@ -42,6 +50,7 @@ function route(){
   if(view!=='add')stopTalk();
   if(view==='edit')fillEdit();else draw();
   if(view==='settings')drawSettings();
+  if(view==='add'){addCook=me;drawWho('a-who',addCook)}
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -54,9 +63,9 @@ function drawBook(){
   const q=$('q').value.trim().toLowerCase();
   const hit=all.filter(r=>!q||JSON.stringify([r.title,r.tagline,r.raw,r.by,arr(r.ingredients).map(i=>i?.name)]).toLowerCase().includes(q)).reverse();
   if(loaded){$('state').hidden=hit.length>0;$('state').textContent=q?'Nothing in the book matches that.':"The first chapter hasn't been cooked yet."}
-  $('list').innerHTML=hit.map(r=>`<button class="card ${r.status==='raw'?'raw':''}" data-go="r-${esc(r.id)}"><i class="pic p${all.indexOf(r)%4}" data-n="${kan(all.indexOf(r)+1)}" style="--fs:${[46,46,38,28][kan(all.indexOf(r)+1).length]||22}px" aria-hidden="true"></i><b>${esc(r.title)}</b><span>${r.status==='raw'?'Waiting to be written up<br>':''}${esc(r.by)}, ${esc(day(r.created))}</span></button>`).join('');
-  const seen=+store.get('seen')||0,n=me?all.filter(r=>r.by!==me&&r.created>seen).pop():null;
-  $('news').hidden=!n||!seen;if(n){$('news').textContent=`Plot twist: ${n.by} added ${n.title}`;$('news').dataset.go='r-'+n.id}
+  $('list').innerHTML=hit.map(r=>`<button class="card ${r.status==='raw'?'raw':''}" data-go="r-${esc(r.id)}"><i class="pic ${cover(r)?'has':'p'+all.indexOf(r)%4}" data-n="${kan(all.indexOf(r)+1)}" style="--fs:${[46,46,38,28][kan(all.indexOf(r)+1).length]||22}px" aria-hidden="true">${cover(r)?`<img loading="lazy" alt="" src="${esc(img(cover(r),1))}">`:''}</i><b>${esc(r.title)}</b><span>${r.status==='raw'?'Waiting to be written up<br>':''}</span><span class="cook">${avatar(r.by)}${esc(r.by)}, ${esc(day(r.created))}</span></button>`).join('');
+  const seen=+store.get('seen')||0,n=me?all.filter(r=>(r.addedBy||r.by)!==me&&r.created>seen).pop():null;
+  $('news').hidden=!n||!seen;if(n){$('news').textContent=`Plot twist: ${n.addedBy||n.by} added ${n.title}`;$('news').dataset.go='r-'+n.id}
   if(loaded&&!seen)store.set('seen',Date.now());
 }
 const kan=n=>{const d='〇一二三四五六七八九';if(n>99)return String(n);const t=n/10|0,o=n%10;return(t?(t>1?d[t]:'')+'十':'')+(o?d[o]:'')};
@@ -66,10 +75,11 @@ const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return 
 function drawRecipe(){
   const r=find(cur),el=$('recipe'),back='<div><button class="text" data-go="book">‹ Back to the book</button></div>';
   if(!r){el.innerHTML=back+`<p class="it">${loaded?'That page has been torn out.':'Opening the book…'}</p>`;return}
-  if(r.by!==me&&r.created>(+store.get('seen')||0))store.set('seen',r.created);
+  if((r.addedBy||r.by)!==me&&r.created>(+store.get('seen')||0))store.set('seen',r.created);
   const base=+r.makes?.n||0,n=count??base,k=base?n/base:1,raw=r.status==='raw',b=busy.has(r.id);
   el.innerHTML=back+`<article>
-  <header class="stack" style="gap:10px"><p class="small">Frame ${String(all.indexOf(r)+1).padStart(3,'0')}. Created ${esc(day(r.created))} by ${esc(r.by)}</p><h1>${esc(r.title)}</h1>${r.tagline?`<p class="it">${esc(r.tagline)}</p>`:''}${link(r.source)?`<p class="small">Based on a recipe from <a style="color:#A12812" href="${esc(link(r.source))}">${esc(host(r.source))}</a></p>`:''}</header>
+  <header class="stack" style="gap:10px"><p class="small">Frame ${String(all.indexOf(r)+1).padStart(3,'0')}. Created ${esc(day(r.created))} by ${esc(r.by)}</p><div class="row">${avatar(r.by)}<span class="small">Cooked by ${esc(r.by)}</span></div><h1>${esc(r.title)}</h1>${r.tagline?`<p class="it">${esc(r.tagline)}</p>`:''}${link(r.source)?`<p class="small">Based on a recipe from <a style="color:#A12812" href="${esc(link(r.source))}">${esc(host(r.source))}</a></p>`:''}</header>
+  ${cover(r)?`<button class="cover" data-photo="${esc(cover(r).id)}" aria-label="Open the main photo"><img alt="${esc(cover(r).caption||r.title)}" src="${esc(img(cover(r)))}"></button>`:`<button class="cover none" data-add="dish">${upMsg&&kind==='dish'?esc(upMsg):'Add a photo of the finished dish'}</button>`}
   ${raw?`<div class="stack"><h2>In ${esc(r.by)}'s own words</h2><p class="words">${esc(r.raw)}</p>${b?'<p class="it">Writing it up. This can take a minute…</p>':'<div><button class="go" data-do="write">Write it up</button></div>'}</div>`:`
   ${r.story?`<p class="tale">${esc(r.story)}</p>`:''}
   ${arr(r.missing).length?`<div class="miss"><b>Still to fill in</b><br>${arr(r.missing).map(esc).join('<br>')}</div>`:''}
@@ -77,6 +87,8 @@ function drawRecipe(){
   <ul class="ing">${arr(r.ingredients).map(i=>`<li><span>${esc(i?.name)}</span><b>${+i?.qty?esc(num(i.qty*k)):''} ${esc(i?.unit||'')}</b></li>`).join('')}</ul></div>
   <div><h2>The tale</h2><ol class="steps">${arr(r.steps).map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div>
   ${r.raw?`<details><summary>In ${esc(r.by)}'s own words</summary><p class="words">${esc(r.raw)}</p></details>`:''}`}
+  <div><h2>Memories</h2>${arr(r.photos).length?`<div class="album">${arr(r.photos).map(p=>`<button data-photo="${esc(p.id)}"><img loading="lazy" alt="" src="${esc(img(p,1))}">${esc(p.caption||(p.kind==='us'?'Us making it':'The finished dish'))}</button>`).join('')}</div>`:'<p class="small" style="margin:8px 0 12px">The food, the mess and the people who made it.</p>'}
+  ${upMsg?`<p class="it" style="margin-bottom:10px">${esc(upMsg)}</p>`:''}<div class="row"><button class="plain" data-add="us" ${upMsg?'disabled':''}>Add photos of us</button><button class="plain" data-add="dish" ${upMsg?'disabled':''}>Add photos of the food</button></div></div>
   <div><h2>Tweaks along the way</h2><ul class="notes">${arr(r.notes).map(t=>`<li>${esc(t?.text)} <span class="small">${esc(t?.by)}, ${esc(day(t?.at))}</span></li>`).join('')}</ul>
   <textarea id="tweak" rows="2" aria-label="Add a tweak" placeholder="Next time, more garlic…"></textarea><div class="row" style="margin-top:10px"><button class="plain" data-do="tweak">Add tweak</button></div></div>
   <div class="row"><button class="plain" data-go="e-${esc(r.id)}">Edit</button>${delId===r.id?'<button class="go" data-do="del">Yes, delete it for both of us</button><button class="plain" data-do="keep">Keep it</button>':'<button class="plain" data-do="askdel">Delete</button>'}</div>
@@ -97,7 +109,7 @@ async function save(){
   $('save').disabled=true;await stopTalk();
   try{
     // The same id is reused on a retry, so a bad connection cannot save it twice.
-    const r=keep(await api('recipes','POST',{id:addId||=newId(),raw:$('say').value.trim().slice(0,60000)}));
+    const r=keep(await api('recipes','POST',{id:addId||=newId(),raw:$('say').value.trim().slice(0,60000),by:addCook||me}));
     addId=null;$('say').value=base='';store.set('draft','');say('Saved to the book.');go('r-'+r.id);writeUp(r.id);
   }catch(e){say(why(e))}finally{$('save').disabled=false}
 }
@@ -134,7 +146,7 @@ const read=()=>({title:$('e-title').value.trim(),tagline:$('e-tag').value.trim()
 const keepDraft=()=>{if(cur==='new'&&draft){draft={...draft,...read()};store.set('web',JSON.stringify(draft))}};
 function fillEdit(){
   const r=find(cur),fresh=cur==='new';if(!r){if(loaded||fresh)go(fresh?'web':'book');return}
-  put(r);before=null;$('e-undo').hidden=true;$('e-ask').value='';$('e-askbox').hidden=!ask;
+  put(r);before=null;editCook=r.by||me;drawWho('e-who',editCook);$('e-undo').hidden=true;$('e-ask').value='';$('e-askbox').hidden=!ask;
   $('e-head').textContent=fresh?'Make it yours':'Fix it up';$('e-save').textContent=fresh?'Save to the book':'Save changes';$('cancel').textContent=fresh?'‹ Back, without saving':'‹ Leave it as it was';
   $('edit').dataset.filled=cur;
 }
@@ -185,7 +197,7 @@ $('e-save').onclick=async()=>{
   if(!f.title)return say('Give it a name first.');
   $('e-save').disabled=true;
   try{
-    keep(await api(fresh?'recipes':'recipes/'+id,fresh?'POST':'PATCH',fresh?{...f,id,source:r.source||''}:f));
+    keep(await api(fresh?'recipes':'recipes/'+id,fresh?'POST':'PATCH',fresh?{...f,id,source:r.source||'',by:editCook||me}:{...f,by:editCook}));
     if(fresh){draft=null;store.set('web','');$('w-url').value=$('w-text').value=''}
     count=null;say(fresh?'Saved to the book.':'Changes saved.');go('r-'+id)}catch(e){say(why(e))}finally{$('e-save').disabled=false}
 };
@@ -193,6 +205,11 @@ $('cancel').onclick=()=>go(cur==='new'?'web':'r-'+cur);
 
 /* clicks */
 document.addEventListener('click',async e=>{
+  const w=e.target.closest('[data-cook]');
+  if(w){const add=w.closest('#a-who');if(add)addCook=w.dataset.cook;else editCook=w.dataset.cook;drawWho(add?'a-who':'e-who',w.dataset.cook);if(!add&&cur==='new'&&draft){draft.by=editCook;keepDraft()}return}
+  const ad=e.target.closest('[data-add]');if(ad){if(!upMsg){kind=ad.dataset.add;$('file').click()}return}
+  const ph=e.target.closest('[data-photo]');if(ph)return openBox(ph.dataset.photo);
+  const rc=e.target.closest('[data-uncook]');if(rc)return setCooks({name:rc.dataset.uncook,remove:true});
   const t=e.target.closest('[data-go],[data-do]');if(!t)return;
   if(t.dataset.go)return go(t.dataset.go);
   const r=find(cur),d=t.dataset.do;if(!r)return;
@@ -207,6 +224,38 @@ document.addEventListener('click',async e=>{
   }catch(x){say(why(x))}finally{t.disabled=false}
 });
 $('save').onclick=save;$('q').oninput=drawBook;
+
+/* photos: made smaller on the phone first, which also strips the location stored inside them */
+async function shrink(bm,max,q){
+  const k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',q).split(',')[1];
+}
+$('file').onchange=async()=>{
+  const files=[...$('file').files].slice(0,20),id=cur,k=kind;$('file').value='';if(!files.length||!find(id))return;
+  let done=0,bad='';
+  for(const[i,f]of files.entries()){
+    upMsg=`Adding photo ${i+1} of ${files.length}…`;if(view==='recipe')drawRecipe();
+    try{const bm=await createImageBitmap(f).catch(()=>{throw{message:'This phone could not read that photo. Try a JPEG or PNG.'}});
+      let full=await shrink(bm,1600,.82);if(full.length>3.4e6)full=await shrink(bm,1200,.7);
+      keep(await api('recipes/'+id+'/photos','POST',{kind:k,full,thumb:await shrink(bm,480,.75)}));bm.close?.();done++}
+    catch(e){bad=why(e);if(e?.code==='offline'||e?.code===507)break}
+  }
+  upMsg='';draw();say(bad?(done?done+' added. ':'')+bad:done>1?done+' photos added.':'Photo added.',bad?9000:4000);
+};
+const boxPhoto=()=>arr(find(cur)?.photos).find(p=>p.id===boxId);
+function openBox(id){
+  boxId=id;const p=boxPhoto(),r=find(cur);if(!p)return;
+  $('b-img').src=img(p);$('b-img').alt=p.caption||'';$('b-cap').value=p.caption||'';$('b-by').textContent='Added by '+p.by+', '+day(p.at);
+  $('b-cover').hidden=cover(r)?.id===p.id;$('b-del').textContent='Delete';$('box').showModal();
+}
+const boxDo=async f=>{try{keep(await f());draw();return true}catch(e){$('box').close();say(why(e))}};
+$('b-close').onclick=async()=>{const p=boxPhoto(),c=$('b-cap').value.trim();if(p&&c!==(p.caption||'')&&!(await boxDo(()=>api('photos/'+p.id,'PATCH',{caption:c}))))return;$('box').close()};
+$('b-cover').onclick=async()=>{if(await boxDo(()=>api('recipes/'+cur+'/cover','POST',{photo:boxId}))){$('box').close();say('That is the main photo now.')}};
+$('b-del').onclick=async()=>{
+  if($('b-del').textContent==='Delete'){$('b-del').textContent='Yes, delete it for good';return}
+  if(await boxDo(()=>api('photos/'+boxId,'DELETE'))){$('box').close();say('Photo deleted.')}
+};
 
 /* the front door */
 function drawDoor(){
@@ -234,7 +283,11 @@ function enter(name){
 
 /* settings */
 const subNow=async()=>(await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()??null;
+const setCooks=async b=>{try{cookList=await api('cooks','POST',b);$('s-cook').value='';drawCooks()}catch(e){say(why(e))}};
+const drawCooks=()=>{$('s-cooks').innerHTML=cookList.extra.map(n=>`<span class="row" style="gap:8px">${avatar(n)}${esc(n)} <button class="text" data-uncook="${esc(n)}">Remove</button></span>`).join('')||'<span class="small">Nobody yet.</span>'};
+$('s-addcook').onclick=()=>$('s-cook').value.trim()&&setCooks({name:$('s-cook').value.trim()});
 async function drawSettings(){
+  drawCooks();
   $('s-who').textContent='Signed in as '+me+'.';
   const bt=$('s-push'),t=$('s-note');bt.hidden=true;
   if(!('PushManager'in window)||!('Notification'in window)){t.textContent=apple?'On an iPhone, add the app to your Home Screen first. Then open it from there and come back to this page.':'This browser cannot show notifications.';return}
@@ -261,7 +314,7 @@ $('s-copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastInvite
 $('s-save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,2)],{type:'application/json'}));a.download='two-forks-recipes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('s-out').onclick=async()=>{
   try{const x=await subNow().catch(()=>null);if(x){await api('push','POST',{off:true,sub:{endpoint:x.endpoint}});await x.unsubscribe()}
-    await api('logout','POST',{});for(const k of['book','me','draft','web'])localStorage.removeItem('ck-'+k);location.href='/'}catch(e){say(why(e))}
+    await api('logout','POST',{});await window.caches?.delete('twoforks-photos').catch(()=>{});for(const k of['book','me','draft','web'])localStorage.removeItem('ck-'+k);location.href='/'}catch(e){say(why(e))}
 };
 
 /* start */

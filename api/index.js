@@ -32,9 +32,9 @@ async function who(req) {
   const t = sessionToken(req);
   return t ? (await q('select name from sessions where hash=$1 and expires > now()', [sha(t)]))[0]?.name : null;
 }
-async function body(req) {
+async function body(req, max = 3e5) {
   if (req.body && typeof req.body === 'object') return req.body;
-  let t = ''; for await (const c of req) { t += c; if (t.length > 3e5) fail(413, 'That is too long.'); }
+  let t = ''; for await (const c of req) { t += c; if (t.length > max) fail(413, 'That is too long.'); }
   try { return JSON.parse(t || '{}') || {}; } catch { fail(400, 'That did not come through properly.'); }
 }
 const one = async id => (await q('select id, data from recipes where id=$1', [id]))[0] || fail(404, 'That recipe is not in the book any more.');
@@ -43,12 +43,22 @@ const patch = async (id, data) => out((await q("update recipes set data = data |
 // Sends the "added a recipe" notification once per recipe.
 async function announce(id, host) {
   const r = (await q("update recipes set data = data || '{\"told\":true}' where id=$1 and not data ? 'told' returning data", [id]))[0]?.data;
-  if (r) await tell(r.by, `${r.by} added ${r.title}`, '/#r-' + id, host);
+  const from = r?.addedBy || r?.by;
+  if (r) await tell(from, from === r.by ? `${from} added ${r.title}` : `${from} added ${r.title}, cooked by ${r.by}`, '/#r-' + id, host);
 }
+
+// Everyone who can be named as a cook: people with a login, then those without one.
+async function cooks() {
+  const people = (await q('select name from people order by name desc')).map(p => p.name), extra = (await q("select val from kv where key='cooks'"))[0]?.val || [];
+  return { people, extra: extra.filter(n => !people.some(p => p.toLowerCase() === n.toLowerCase())) };
+}
+const pickCook = async (want, fallback) => { const c = await cooks(); return [...c.people, ...c.extra].includes(want) ? want : fallback; };
+const jpeg = v => { const b = Buffer.from(typeof v === 'string' ? v : '', 'base64'); return b.length > 100 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? b : fail(400, 'That file is not a photo this app can use.'); };
+const eachPhoto = (id, sql, params) => q(`update recipes set data = jsonb_set(data,'{photos}',(select coalesce(jsonb_agg(${sql} order by n),'[]') from jsonb_array_elements(coalesce(data->'photos','[]')) with ordinality t(p,n) ${params.where || ''})), rev = nextval('rev') where id=$1 returning id, data`, [id, ...params.v]);
 
 async function route(req, res, path, url) {
   const [a, id, sub] = path.split('/'), M = req.method, host = req.headers.host || '';
-  const b = M === 'POST' || M === 'PATCH' ? await body(req) : {};
+  const b = M === 'POST' || M === 'PATCH' ? await body(req, sub === 'photos' ? 4.3e6 : 3e5) : {};
   const ip = s(req.headers['x-forwarded-for'] || 'local', 100).split(',')[0];
 
   if (a === 'me') {
@@ -104,6 +114,25 @@ async function route(req, res, path, url) {
     await q('insert into push values ($1,$2,$3) on conflict (endpoint) do update set name = excluded.name, sub = excluded.sub', [ep, me, JSON.stringify({ endpoint: ep, keys: { p256dh: s(b.sub.keys.p256dh, 200), auth: s(b.sub.keys.auth, 100) } })]);
     return {};
   }
+  if (a === 'cooks' && M === 'POST') {
+    const name = goodName(b.name), c = await cooks(), list = b.remove ? c.extra.filter(n => n !== name) : [...c.people, ...c.extra].some(n => n.toLowerCase() === name.toLowerCase()) ? c.extra : [...c.extra, name].slice(0, 12);
+    await q("insert into kv values ('cooks',$1) on conflict (key) do update set val = excluded.val", [JSON.stringify(list)]);
+    return cooks();
+  }
+  if (a === 'photos' && id) {
+    if (M === 'GET') {
+      const p = (await q(`select ${url.searchParams.has('t') ? 'thumb' : 'full_img'} img from photos where id=$1`, [id]))[0] || fail(404, 'That photo is gone.');
+      res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+      return p.img;
+    }
+    const p = (await q('select recipe from photos where id=$1', [id]))[0] || fail(404, 'That photo is gone.');
+    if (M === 'PATCH') { const [r] = await eachPhoto(p.recipe, "case when p->>'id'=$2 then p || $3::jsonb else p end", { v: [id, JSON.stringify({ caption: s(b.caption, 300).trim() })] }); return out(r); }
+    if (M === 'DELETE') {
+      const [r] = await eachPhoto(p.recipe, 'p', { where: "where p->>'id'<>$2", v: [id] });
+      await q('delete from photos where id=$1', [id]);
+      return out(r);
+    }
+  }
   if (a === 'change' && M === 'POST') { await budget(); return change(ai, clean(b.recipe || {}), s(b.want, 2000)); }
   if (a === 'import' && M === 'POST') {
     let text = s(b.text, 60000).trim(); const web = !text;
@@ -114,15 +143,16 @@ async function route(req, res, path, url) {
   if (a === 'recipes' && !id) {
     if (M === 'GET') {
       const [r] = await q('select coalesce(max(rev),0) m, count(*) n from recipes'), rev = r.m + '-' + r.n;
-      if (url.searchParams.get('rev') === rev) return { rev };
-      return { rev, recipes: (await q('select id, data from recipes order by created')).map(out) };
+      const c = await cooks();
+      if (url.searchParams.get('rev') === rev) return { rev, cooks: c };
+      return { rev, cooks: c, recipes: (await q('select id, data from recipes order by created')).map(out) };
     }
     if (M === 'POST') {
       const raw = s(b.raw, 60000).trim(), now = Date.now(), f = clean(b), words = raw.split(/\s+/);
       if (!raw && !f.title) fail(400, 'Give it a name first.');
       const src = s(b.source, 2000), nid = /^[a-z0-9]{8,24}$/.test(b.id) ? b.id : now.toString(36) + randomBytes(3).toString('hex');
       const data = raw ? { title: words.slice(0, 6).join(' ').slice(0, 60) + (words.length > 6 ? '…' : ''), raw, status: 'raw' } : { ...f, missing: [], source: /^https?:\/\/\S+$/i.test(src) ? src : '', status: 'done' };
-      await q('insert into recipes (id,data,created) values ($1,$2,$3) on conflict do nothing', [nid, JSON.stringify({ ...data, by: me, created: now, notes: [] }), now]);
+      await q('insert into recipes (id,data,created) values ($1,$2,$3) on conflict do nothing', [nid, JSON.stringify({ ...data, by: await pickCook(b.by, me), addedBy: me, created: now, notes: [], photos: [] }), now]);
       if (!raw) await announce(nid, host);
       return out(await one(nid));
     }
@@ -143,8 +173,18 @@ async function route(req, res, path, url) {
       const [r] = await q("update recipes set data = jsonb_set(data,'{notes}',coalesce(data->'notes','[]') || $2::jsonb), rev = nextval('rev') where id=$1 returning id, data", [id, JSON.stringify([{ text, by: me, at: Date.now() }])]);
       return out(r || fail(404, 'That recipe is not in the book any more.'));
     }
-    if (M === 'PATCH') { const f = clean(b); if (!f.title) fail(400, 'Give it a name first.'); return patch(id, { ...f, missing: [], ...(f.steps.length || f.ingredients.length ? { status: 'done' } : {}) }); }
-    if (M === 'DELETE') { await q('delete from recipes where id=$1', [id]); return {}; }
+    if (sub === 'photos' && M === 'POST') {
+      await one(id);
+      const full = jpeg(b.full), thumb = jpeg(b.thumb), pid = token().replace(/[^a-z0-9]/gi, '').slice(0, 20);
+      // The free database holds about 500 MB. Stop early with a clear message.
+      if (+(await q('select pg_database_size(current_database()) n'))[0].n > 440e6) fail(507, 'The photo album is full. Delete some photos, or ask Claude about a bigger plan.');
+      await q('insert into photos (id,recipe,full_img,thumb) values ($1,$2,$3,$4)', [pid, id, full, thumb]);
+      const [r] = await q("update recipes set data = jsonb_set(data,'{photos}',coalesce(data->'photos','[]') || $2::jsonb), rev = nextval('rev') where id=$1 returning id, data", [id, JSON.stringify([{ id: pid, kind: b.kind === 'us' ? 'us' : 'dish', caption: '', by: me, at: Date.now() }])]);
+      return out(r);
+    }
+    if (sub === 'cover' && M === 'POST') { const r = await one(id); return patch(id, { cover: (r.data.photos || []).find(p => p.id === b.photo)?.id || fail(404, 'That photo is gone.') }); }
+    if (M === 'PATCH') { const f = clean(b); if (!f.title) fail(400, 'Give it a name first.'); const by = b.by ? await pickCook(b.by, null) : null; return patch(id, { ...f, ...(by ? { by } : {}), missing: [], ...(f.steps.length || f.ingredients.length ? { status: 'done' } : {}) }); }
+    if (M === 'DELETE') { await q('delete from recipes where id=$1', [id]); await q('delete from photos where recipe=$1', [id]); return {}; }
   }
   fail(404, 'Not found.');
 }
@@ -161,8 +201,9 @@ export default async function handler(req, res) {
       if (from !== req.headers.host) fail(403, 'Open the cookbook itself to do that.');
     }
     const r = await route(req, res, path, url);
-    res.statusCode = 200; res.end(JSON.stringify(r));
+    res.statusCode = 200; res.end(Buffer.isBuffer(r) ? r : JSON.stringify(r));
   } catch (e) {
+    res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (!e.show) console.error(path, e.message);
     res.statusCode = e.status || 500; res.end(JSON.stringify({ error: e.show ? e.message : 'That did not work. Try again in a moment.' }));
   }

@@ -1,9 +1,17 @@
 // Keeps the app's own files so it opens without a signal. Recipes are kept by the page itself.
-const C = 'twoforks-1', FILES = ['/', '/app.js', '/manifest.webmanifest', '/icon-192.png'];
+const P = 'twoforks-photos'; // photos already seen, so they show without a signal
+const C = 'twoforks-2', FILES = ['/', '/app.js', '/manifest.webmanifest', '/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== P).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  if (e.request.method === 'GET' && u.origin === location.origin && u.pathname.startsWith('/api/photos/')) {
+    e.respondWith(caches.open(P).then(async c => (await c.match(e.request)) || fetch(e.request).then(r => {
+      if (r.ok) { const k = r.clone(); e.waitUntil(c.put(e.request, k).then(() => c.keys()).then(l => (l.length > 300 ? c.delete(l[0]) : 0)).catch(() => {})); }
+      return r;
+    })));
+    return;
+  }
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
   const key = e.request.mode === 'navigate' ? '/' : e.request;
   e.respondWith(fetch(e.request).then(r => { if (r.ok && !r.redirected) { const k = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(key, k))); } return r; }).catch(async () => (await caches.match(key)) || Response.error()));
