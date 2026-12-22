@@ -1,5 +1,5 @@
 'use strict';
-const $=i=>document.getElementById(i), V=['door','book','add','web','settings','recipe','edit'];
+const $=i=>document.getElementById(i), V=['door','book','add','find','web','settings','recipe','edit'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k){try{return localStorage.getItem('ck-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('ck-'+k,v)}catch{}}};
 let ask=true,rev='',door='login',joinToken='',lastInvite='',dic=null,listening=false,all=[],loaded=false,cur=null,draft=null,before=null,view='book',count=null,busy=new Set(),me=null,delId=null,msgT;
@@ -45,7 +45,7 @@ const pull=()=>pulling||=(async()=>{
 function route(){
   const h=location.hash.slice(1);
   if(!me){view='door';V.forEach(v=>$(v).hidden=v!=='door');drawDoor();return}
-  view=['add','web','settings'].includes(h)?h:h==='new'?'edit':h.startsWith('r-')?'recipe':h.startsWith('e-')?'edit':'book';
+  view=['add','find','web','settings'].includes(h)?h:h==='new'?'edit':h.startsWith('r-')?'recipe':h.startsWith('e-')?'edit':'book';
   const id=h==='new'?'new':/^[re]-/.test(h)?h.slice(2):null;
   if(id!==cur){count=null;delId=null}
   cur=id;V.forEach(v=>$(v).hidden=v!==view);
@@ -71,6 +71,7 @@ function drawBook(){
   $('tags').innerHTML=Object.keys(n0).sort((a,b)=>n0[b]-n0[a]||a.localeCompare(b)).slice(0,14).map(t=>`<button data-tag="${esc(t)}" aria-pressed="${plain(t)===q}">${esc(t)}</button>`).join('');
   if(loaded){$('state').hidden=hit.length>0;$('state').textContent=q?'Nothing in the book matches that.':"The first chapter hasn't been cooked yet."}
   $('list').innerHTML=hit.map(r=>`<button class="card ${r.status==='raw'?'raw':''}" data-go="r-${esc(r.id)}"><i class="pic ${cover(r)?'has':'p'+all.indexOf(r)%4}" data-n="${kan(all.indexOf(r)+1)}" style="--fs:${[46,46,38,28][kan(all.indexOf(r)+1).length]||22}px" aria-hidden="true">${cover(r)?`<img loading="lazy" alt="" src="${esc(img(cover(r),1))}">`:''}</i><b>${esc(r.title)}</b><span>${r.status==='raw'?'Waiting to be written up<br>':''}</span><span class="cook">${avatar(r.by)}${esc(r.by)}, ${esc(day(r.created))}</span></button>`).join('');
+  const typed=$('q').value.trim();$('online').hidden=typed.length<2;$('online').textContent=`Search the internet for “${typed}”`;
   const seen=+store.get('seen')||0,n=me?all.filter(r=>(r.addedBy||r.by)!==me&&r.created>seen).pop():null;
   $('news').hidden=!n||!seen;if(n){$('news').textContent=`Plot twist: ${n.addedBy||n.by} added ${n.title}`;$('news').dataset.go='r-'+n.id}
   if(loaded&&!seen)store.set('seen',Date.now());
@@ -107,7 +108,7 @@ async function writeUp(id){
   if(busy.has(id))return;
   busy.add(id);draw();
   try{keep(await api('recipes/'+id+'/write','POST',{}));say('Written up and in the book.')}
-  catch(e){say(e.code===429?why(e):'Your words are saved, but the write-up did not work. Tap “Write it up” to try again.',9000)}
+  catch(e){say(e.code===429||e.code===503?'Your words are saved. '+why(e):'Your words are saved, but the write-up did not work. Tap “Write it up” to try again.',9000)}
   finally{busy.delete(id);draw()}
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0');
@@ -166,10 +167,34 @@ $('e-change').onclick=async()=>{
     const a=await api('change','POST',{recipe:was,want});
     if(cur!==id||view!=='edit')return;
     before=was;put(a);$('e-ask').value='';$('e-undo').hidden=false;keepDraft();say('Changed. Check it over, then save.');
-  }catch(e){say(e.code==='offline'||e.code===429?why(e):'That change did not work. Try saying it another way.')}
+  }catch(e){say(['offline',429,503].includes(e.code)?why(e):'That change did not work. Try saying it another way.')}
   finally{bt.disabled=false;bt.textContent='Change it'}
 };
 $('e-undo').onclick=()=>{if(before){put(before);before=null;$('e-undo').hidden=true;keepDraft();say('Back to how it was.')}};
+
+/* searching the internet */
+let hits=[],order='best';
+const score=h=>h.stars?(h.stars*h.count+4.2*25)/(h.count+25):0;
+const stars=n=>`<span class="stars" aria-hidden="true">★★★★★<i style="width:${n/5*100}%">★★★★★</i></span>`;
+const mins=m=>m>=1440?Math.round(m/1440)+(m<2160?' day':' days'):m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
+function drawHits(){
+  document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sort===order));
+  $('f-sort').hidden=$('f-note').hidden=!hits.length;
+  const l=order==='best'?[...hits].sort((a,b)=>score(b)-score(a)):hits;
+  $('f-list').innerHTML=l.map(h=>{const mine=all.find(r=>r.source&&r.source===h.url);return `<article class="hit"><p class="small">${esc(host(h.url))}</p><h2>${esc(h.title||host(h.url))}</h2>
+  ${h.stars?`<div class="row">${stars(h.stars)}<b>${esc(h.stars.toFixed(1))}</b><span class="small">${esc(h.count.toLocaleString('en-ZA'))} ${h.count===1?'rating':'ratings'}</span></div>`:`<p class="small">${h.readable?'No ratings on this website':'Could not check the rating'}</p>`}
+  ${h.minutes||h.makes?`<p class="small">${[h.minutes?mins(h.minutes):'',h.makes?'Makes '+h.makes:''].filter(Boolean).map(esc).join(', ')}</p>`:''}
+  <div class="row">${mine?`<button class="plain" data-go="r-${esc(mine.id)}">Already in the book</button>`:`<button class="go" data-import="${esc(h.url)}">Import</button>`}<a href="${esc(link(h.url))}" target="_blank" rel="noopener noreferrer">Look at the website</a></div></article>`}).join('');
+}
+async function findOnline(){
+  const q=$('f-q').value.trim(),bt=$('f-go');if(q.length<2)return say('Type what you feel like cooking.');if(bt.disabled)return;
+  bt.disabled=true;hits=[];drawHits();$('f-q').blur();$('f-state').hidden=false;$('f-state').textContent='Searching and checking the ratings. This can take half a minute…';
+  try{hits=(await api('find','POST',{q})).results.filter(h=>link(h.url));$('f-state').hidden=hits.length>0;$('f-state').textContent='Nothing came up for that. Try fewer or different words.'}
+  catch(e){$('f-state').textContent=e.code===502||e.code===500||e.code===504?'The search did not work this time. Try again in a moment.':why(e)}
+  finally{bt.disabled=false;drawHits()}
+}
+$('f-form').onsubmit=e=>{e.preventDefault();findOnline()};
+$('online').onclick=()=>{$('f-q').value=$('q').value.trim();go('find');findOnline()};
 
 /* from a website */
 function rough(t){
@@ -216,6 +241,8 @@ document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-cook]');
   if(w){const add=w.closest('#a-who');if(add)addCook=w.dataset.cook;else editCook=w.dataset.cook;drawWho(add?'a-who':'e-who',w.dataset.cook);if(!add&&cur==='new'&&draft){draft.by=editCook;keepDraft()}return}
   const tg=e.target.closest('[data-tag]');if(tg){$('q').value=view==='book'&&plain($('q').value).trim()===plain(tg.dataset.tag)?'':tg.dataset.tag;if(view==='book')drawBook();else go('book');return}
+  const im=e.target.closest('[data-import]');if(im){$('w-url').value=im.dataset.import;$('w-text').value='';go('web');$('w-go').click();return}
+  const so=e.target.closest('[data-sort]');if(so){order=so.dataset.sort;return drawHits()}
   const ad=e.target.closest('[data-add]');if(ad){if(!upMsg){kind=ad.dataset.add;$('file').click()}return}
   const ph=e.target.closest('[data-photo]');if(ph)return openBox(ph.dataset.photo);
   const rc=e.target.closest('[data-uncook]');if(rc)return setCooks({name:rc.dataset.uncook,remove:true});

@@ -2,8 +2,8 @@ import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { q, allow } from '../lib/db.js';
-import { writeUp, change, convert, clean, s } from '../lib/ai.js';
-import { readSite } from '../lib/site.js';
+import { writeUp, change, convert, clean, searchWeb, s } from '../lib/ai.js';
+import { readSite, peek } from '../lib/site.js';
 import { keys, tell } from '../lib/push.js';
 
 // The one-time code that opens the book the first time. Only its fingerprint is stored here.
@@ -134,6 +134,22 @@ async function route(req, res, path, url) {
     }
   }
   if (a === 'change' && M === 'POST') { await budget(); return change(ai, clean(b.recipe || {}), s(b.want, 2000)); }
+  if (a === 'find' && M === 'POST') {
+    const words = s(b.q, 120).trim().replace(/\s+/g, ' '); if (words.length < 2) fail(400, 'Type what you feel like cooking.');
+    const key = 'find:' + words.toLowerCase();
+    await q("delete from kv where key like 'find:%' and (val->>'at')::bigint < $1", [Date.now() - 7 * 864e5]);
+    const kept = (await q('select val from kv where key=$1', [key]))[0]; if (kept) return { results: kept.val.results };
+    if (!(await allow('find:' + me, 30, 60))) fail(429, 'That is a lot of searching. Try again in an hour.');
+    const seen = new Set(), links = [];
+    for (const l of await searchWeb(ai, words)) {
+      const u = new URL(l.url), id = u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '');
+      if (seen.has(id) || /(^|\.)(youtube|pinterest|instagram|facebook|tiktok|reddit|amazon|x|twitter)\.[a-z.]+$/.test(u.hostname)) continue;
+      seen.add(id); links.push(l);
+    }
+    const results = await Promise.all(links.slice(0, 14).map(async l => { try { const f = await peek(l.url); return { ...l, ...f, title: f?.title || l.title, readable: !!f }; } catch { return { ...l, readable: false }; } }));
+    if (results.length) await q('insert into kv values ($1,$2) on conflict (key) do update set val = excluded.val', [key, JSON.stringify({ at: Date.now(), results })]);
+    return { results };
+  }
   if (a === 'import' && M === 'POST') {
     let text = s(b.text, 60000).trim(); const web = !text;
     if (web) { try { text = await readSite(s(b.url, 2000)); } catch (e) { console.error('import', e.message); } }

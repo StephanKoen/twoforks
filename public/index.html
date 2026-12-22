@@ -54,6 +54,10 @@ input,textarea{width:100%;background:var(--film2);color:var(--paper);border:1px 
 .card b{font:800 19px/1.2 var(--serif);overflow-wrap:anywhere;padding:0 12px}.card span{font-size:13px;color:var(--brown);padding:0 12px}.card.raw span{color:#A12812}
 .tags{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-6px 0}.tags:empty{display:none}.tags button{flex:none;min-height:44px;border-radius:22px;padding:0 16px;font-size:15px;font-weight:400}.tags [aria-pressed=true]{background:var(--gold);color:var(--film)}
 article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color:var(--film);border-color:#A8977F}
+.two button{flex:1 1 150px}
+#f-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
+.hit{background:var(--paper);color:var(--film);border-radius:4px;padding:16px;display:grid;gap:8px;align-content:start}.hit h2{font-size:21px;line-height:1.2}.hit .small{color:var(--brown)}.hit a{color:#A12812;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
+.stars{display:inline-block;position:relative;font-size:19px;line-height:1;letter-spacing:1px;color:#CDBFA6;white-space:nowrap}.stars i{position:absolute;left:0;top:0;overflow:hidden;color:#C97A00;font-style:normal}.hit .row{gap:8px}
 .pic.has{position:relative;background:#14223D;overflow:hidden}.pic.has img{grid-area:1/1;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .pic.has::before{position:absolute;left:8px;bottom:8px;width:36px;height:36px;font-size:min(20px,var(--fs))}
 .card .cook{display:flex;align-items:center;gap:7px}.card .cook .av{padding:0;color:#fff}
@@ -95,6 +99,7 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
   <div id="tags" class="tags" role="group" aria-label="Tags"></div>
   <p id="state" class="it">Opening the book…</p>
   <div id="list"></div>
+  <button id="online" hidden></button>
   <div><button class="text" data-go="settings">Invites, notifications and settings</button></div>
   <button id="fab" class="go" data-go="add"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Add a recipe</button>
 </section>
@@ -108,12 +113,22 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
   <div><button class="text" data-go="book">‹ Back to the book</button></div>
   <h1>So, what did we cook up?</h1>
   <p class="it">Tell it like a story. Ramble. We'll tidy up.</p>
-  <button data-go="web">Bring one in from a website</button>
+  <div class="row two"><button data-go="find">Search the internet</button><button data-go="web">I have a link</button></div>
   <button id="mic" aria-label="Talk"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hint" class="small">Tap here, then tap the microphone on your phone's keyboard and talk.</p>
   <textarea id="say" rows="8" aria-label="Your recipe, in your own words" placeholder="Tonight I made… you need 500 grams of… first you…"></textarea>
   <div class="row"><span>Cooked by</span><div class="who" id="a-who" role="group" aria-label="Cooked by"></div></div>
   <button id="save" class="go">Save to the book</button>
+</section>
+
+<section id="find" class="stack" hidden>
+  <div><button class="text" data-go="add">‹ Back</button></div>
+  <h1>Find something new</h1>
+  <form id="f-form" class="row" style="flex-wrap:nowrap"><input id="f-q" type="search" enterkeyhint="search" placeholder="What do you feel like cooking?" aria-label="Search the internet for recipes"><button id="f-go" class="go">Search</button></form>
+  <div id="f-sort" class="who" style="justify-self:start" role="group" aria-label="Order" hidden><button data-sort="best" aria-pressed="true">Best rated</button><button data-sort="match" aria-pressed="false">Closest match</button></div>
+  <p id="f-state" class="it">Search the internet, then import the one you like and make it yours.</p>
+  <div id="f-list"></div>
+  <p id="f-note" class="small" hidden>Stars and review counts come from each website and its own visitors. “Best rated” also counts how many people voted, so a few perfect scores don't beat thousands of good ones.</p>
 </section>
 
 <section id="web" class="stack narrow" hidden>
