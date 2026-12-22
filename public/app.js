@@ -25,9 +25,9 @@ async function api(path,method='GET',body){
 let cookList={people:[],extra:['Jack']},addCook='',editCook='',kind='dish',upMsg='',boxId='';
 const names=()=>[...new Set([...cookList.people,me,...cookList.extra])].filter(Boolean);
 // Drawn avatars go here by lower-case name, as files in /avatars. Until then each cook gets an initial.
-const AVATARS={};
+const AVATARS={jack:'/avatars/jack.svg'};
 const avatar=n=>{const c=['#2F4F86','#C8341C','#3F6B5C','#9A5B12','#6B3F73'],i=Math.max(0,names().indexOf(n)),f=AVATARS[String(n).toLowerCase()];return `<span class="av" aria-hidden="true" style="background:${c[i%5]}">${f?`<img src="${f}" alt="">`:esc(String(n||'?')[0].toUpperCase())}</span>`};
-const drawWho=(el,on)=>{$(el).innerHTML=names().map(n=>`<button type="button" data-cook="${esc(n)}" aria-pressed="${n===on}">${esc(n)}</button>`).join('')};
+const drawWho=(el,on)=>{$(el).innerHTML=names().map(n=>`<button type="button" data-cook="${esc(n)}" aria-pressed="${n===on}">${avatar(n)}${esc(n)}</button>`).join('')};
 // Stand-in pictures for the two starting recipes, used until someone adds a real photo.
 const STOCK={'stephans-focaccia':'/stock/focaccia.jpg','fourteen-incher':'/stock/pizza.jpg'};
 const cover=r=>{const p=arr(r.photos);return p.find(x=>x.id===r.cover)||p.find(x=>x.kind==='dish')||(STOCK[r.id]?{stock:STOCK[r.id]}:null)};
@@ -85,7 +85,7 @@ function drawRecipe(){
   if((r.addedBy||r.by)!==me&&r.created>(+store.get('seen')||0))store.set('seen',r.created);
   const base=+r.makes?.n||0,n=count??base,k=base?n/base:1,raw=r.status==='raw',b=busy.has(r.id);
   el.innerHTML=back+`<article>
-  <header class="stack" style="gap:10px"><p class="small">Frame ${String(all.indexOf(r)+1).padStart(3,'0')}. Created ${esc(day(r.created))} by ${esc(r.by)}</p><div class="row">${avatar(r.by)}<span class="small">Cooked by ${esc(r.by)}</span></div><h1>${esc(r.title)}</h1>${r.tagline?`<p class="it">${esc(r.tagline)}</p>`:''}${link(r.source)?`<p class="small">Based on a recipe from <a style="color:#A12812" href="${esc(link(r.source))}">${esc(host(r.source))}</a></p>`:''}</header>
+  <header class="stack" style="gap:10px"><p class="small">Frame ${String(all.indexOf(r)+1).padStart(3,'0')}. Created ${esc(day(r.created))} by ${esc(r.by)}</p><div class="row big">${avatar(r.by)}<span class="small">Cooked by ${esc(r.by)}</span></div><h1>${esc(r.title)}</h1>${r.tagline?`<p class="it">${esc(r.tagline)}</p>`:''}${link(r.source)?`<p class="small">Based on a recipe from <a style="color:#A12812" href="${esc(link(r.source))}">${esc(host(r.source))}</a></p>`:''}</header>
   ${cover(r)?.stock?`<div><img class="stock" alt="" src="${esc(cover(r).stock)}"><p class="small" style="margin:8px 0">A stand-in picture until you add your own.</p><button class="plain" data-add="dish" ${upMsg?'disabled':''}>${upMsg?esc(upMsg):'Add our photo'}</button></div>`:cover(r)?`<button class="cover" data-photo="${esc(cover(r).id)}" aria-label="Open the main photo"><img alt="${esc(cover(r).caption||r.title)}" src="${esc(img(cover(r)))}"></button>`:`<button class="cover none" data-add="dish">${upMsg&&kind==='dish'?esc(upMsg):'Add a photo of the finished dish'}</button>`}
   ${arr(r.tags).length?`<div class="tags">${arr(r.tags).map(t=>`<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
   ${raw?`<div class="stack"><h2>In ${esc(r.by)}'s own words</h2><p class="words">${esc(r.raw)}</p>${b?'<p class="it">Writing it up. This can take a minute…</p>':'<div><button class="go" data-do="write">Write it up</button></div>'}</div>`:`
