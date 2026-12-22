@@ -25,7 +25,7 @@ async function api(path,method='GET',body){
 let cookList={people:[],extra:['Jack']},addCook='',editCook='',kind='dish',upMsg='',boxId='';
 const names=()=>[...new Set([...cookList.people,me,...cookList.extra])].filter(Boolean);
 // Drawn avatars go here by lower-case name, as files in /avatars. Until then each cook gets an initial.
-const AVATARS={stephan:'/avatars/stephan.svg',jack:'/avatars/jack-2.svg',meg:'/avatars/meg-2.svg'};
+const AVATARS={stephan:'/avatars/stephan-2.svg',jack:'/avatars/jack-2.svg',meg:'/avatars/meg-2.svg'};
 const avatar=n=>{const c=['#2F4F86','#C8341C','#3F6B5C','#9A5B12','#6B3F73'],i=Math.max(0,names().indexOf(n)),f=AVATARS[String(n).toLowerCase()];return `<span class="av" aria-hidden="true" style="background:${c[i%5]}">${f?`<img src="${f}" alt="">`:esc(String(n||'?')[0].toUpperCase())}</span>`};
 const drawWho=(el,on)=>{$(el).innerHTML=names().map(n=>`<button type="button" data-cook="${esc(n)}" aria-pressed="${n===on}">${avatar(n)}${esc(n)}</button>`).join('')};
 // Stand-in pictures for the two starting recipes, used until someone adds a real photo.

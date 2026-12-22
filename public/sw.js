@@ -1,6 +1,6 @@
 // Keeps the app's own files so it opens without a signal. Recipes are kept by the page itself.
 const P = 'twoforks-photos'; // photos already seen, so they show without a signal
-const C = 'twoforks-10', FILES = ['/', '/app.js', '/manifest.webmanifest', '/icon-192.png'];
+const C = 'twoforks-11', FILES = ['/', '/app.js', '/manifest.webmanifest', '/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== P).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
