@@ -1,5 +1,5 @@
 'use strict';
-const $=i=>document.getElementById(i), V=['door','book','add','find','web','settings','recipe','edit'];
+const $=i=>document.getElementById(i), V=['door','book','add','find','snap','web','settings','recipe','edit'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k){try{return localStorage.getItem('ck-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('ck-'+k,v)}catch{}}};
 let ask=true,rev='',door='login',joinToken='',lastInvite='',dic=null,listening=false,all=[],loaded=false,cur=null,draft=null,before=null,view='book',count=null,busy=new Set(),me=null,delId=null,msgT;
@@ -45,13 +45,14 @@ const pull=()=>pulling||=(async()=>{
 function route(){
   const h=location.hash.slice(1);
   if(!me){view='door';V.forEach(v=>$(v).hidden=v!=='door');drawDoor();return}
-  view=['add','find','web','settings'].includes(h)?h:h==='new'?'edit':h.startsWith('r-')?'recipe':h.startsWith('e-')?'edit':'book';
+  view=['add','find','snap','web','settings'].includes(h)?h:h==='new'?'edit':h.startsWith('r-')?'recipe':h.startsWith('e-')?'edit':'book';
   const id=h==='new'?'new':/^[re]-/.test(h)?h.slice(2):null;
   if(id!==cur){count=null;delId=null}
   cur=id;V.forEach(v=>$(v).hidden=v!==view);
   if(view!=='add')stopTalk();
   if(view==='edit')fillEdit();else draw();
   if(view==='settings')drawSettings();
+  if(view==='snap')drawSnaps();
   if(view==='add'){addCook=me;drawWho('a-who',addCook)}
   scrollTo(0,0);
 }
@@ -157,6 +158,7 @@ function fillEdit(){
   const r=find(cur),fresh=cur==='new';if(!r){if(loaded||fresh)go(fresh?'web':'book');return}
   put(r);before=null;editCook=r.by||me;drawWho('e-who',editCook);$('e-undo').hidden=true;$('e-ask').value='';$('e-askbox').hidden=!ask;
   $('e-head').textContent=fresh?'Make it yours':'Fix it up';$('e-save').textContent=fresh?'Save to the book':'Save changes';$('cancel').textContent=fresh?'‹ Back, without saving':'‹ Leave it as it was';
+  const pg=fresh&&r.from==='snap'?snaps:[];$('e-pages').hidden=!pg.length;$('e-pages').lastElementChild.innerHTML=pg.map((p,i)=>`<img alt="Page ${i+1} of your photos" src="data:image/jpeg;base64,${p}">`).join('');
   $('edit').dataset.filled=cur;
 }
 $('edit').addEventListener('input',keepDraft);
@@ -219,6 +221,36 @@ $('w-go').onclick=async()=>{
     if(view==='web')go('new');else say('Your website recipe is ready. Open Add a recipe to find it.');
   }catch(e){say(why(e))}finally{bt.disabled=false;bt.textContent='Bring it in'}
 };
+
+/* from a photo of a recipe: the photos stay on this phone and are only sent to be read */
+let snaps=[],reading=false;
+function drawSnaps(){
+  $('s-pages').innerHTML=snaps.map((p,i)=>`<div><img alt="Page ${i+1}" src="data:image/jpeg;base64,${p}"><button class="text" data-unsnap="${i}" ${reading?'disabled':''}>Remove</button></div>`).join('');
+  $('s-cam').disabled=$('s-pick').disabled=reading||snaps.length>3;$('s-cam').textContent=snaps.length?'Take another':'Take a photo';
+  $('s-read').disabled=reading||!snaps.length;$('s-read').textContent=reading?'Reading it. This can take a minute…':'Read the recipe';
+}
+$('s-cam').onclick=()=>$('s-shot').click();$('s-pick').onclick=()=>$('s-file').click();
+$('s-shot').onchange=$('s-file').onchange=async e=>{
+  const files=[...e.target.files],room=4-snaps.length;e.target.value='';let bad=files.length>room?'Only 4 photos fit, so the rest were left out.':'';
+  for(const f of files.slice(0,room))try{
+    const bm=await createImageBitmap(f);
+    // Four photos have to fit in one request, so each gets a quarter of it.
+    let p='';for(const[m,q]of[[1800,.82],[1600,.7],[1300,.6],[1000,.5]]){p=await shrink(bm,m,q);if(p.length<1e6)break}
+    bm.close?.();snaps.push(p);
+  }catch{bad='This phone could not read that photo. Try a JPEG or PNG.'}
+  drawSnaps();if(bad)say(bad,9000);
+};
+$('s-pages').onclick=e=>{const b=e.target.closest('[data-unsnap]');if(b&&!reading){snaps.splice(+b.dataset.unsnap,1);drawSnaps()}};
+$('s-read').onclick=async()=>{
+  if(reading||!snaps.length)return;reading=true;drawSnaps();
+  try{
+    const got=await api('snap','POST',{photos:snaps});
+    if(got.notfound)return say('No written recipe in that photo. Try a closer, sharper one.',9000);
+    draft={...got,source:'',from:'snap',id:'new'};store.set('web',JSON.stringify(draft));
+    if(view==='snap')go('new');else say('Your recipe is ready. Open Add a recipe, then Photo of a recipe.',9000);
+  }catch(e){say([502,500,504].includes(e.code)?'The photo could not be read this time. It is still here, so try again.':why(e),9000)}
+  finally{reading=false;drawSnaps()}
+};
 const lines=i=>$(i).value.split('\n').map(s=>s.trim()).filter(Boolean);
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125};
 const parse=l=>{
@@ -231,10 +263,10 @@ $('e-save').onclick=async()=>{
   $('e-save').disabled=true;
   try{
     keep(await api(fresh?'recipes':'recipes/'+id,fresh?'POST':'PATCH',fresh?{...f,id,source:r.source||'',by:editCook||me}:{...f,by:editCook}));
-    if(fresh){draft=null;store.set('web','');$('w-url').value=$('w-text').value=''}
+    if(fresh){if(r.from==='snap')snaps=[];draft=null;store.set('web','');$('w-url').value=$('w-text').value=''}
     count=null;say(fresh?'Saved to the book.':'Changes saved.');go('r-'+id)}catch(e){say(why(e))}finally{$('e-save').disabled=false}
 };
-$('cancel').onclick=()=>go(cur==='new'?'web':'r-'+cur);
+$('cancel').onclick=()=>go(cur==='new'?(draft?.from==='snap'?'snap':'web'):'r-'+cur);
 
 /* clicks */
 document.addEventListener('click',async e=>{

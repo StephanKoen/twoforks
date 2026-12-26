@@ -2,7 +2,7 @@ import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { q, allow } from '../lib/db.js';
-import { writeUp, change, convert, clean, searchWeb, s } from '../lib/ai.js';
+import { writeUp, change, convert, readPhotos, clean, searchWeb, s } from '../lib/ai.js';
 import { readSite, peek } from '../lib/site.js';
 import { keys, tell } from '../lib/push.js';
 
@@ -58,7 +58,7 @@ const eachPhoto = (id, sql, params) => q(`update recipes set data = jsonb_set(da
 
 async function route(req, res, path, url) {
   const [a, id, sub] = path.split('/'), M = req.method, host = req.headers.host || '';
-  const b = M === 'POST' || M === 'PATCH' ? await body(req, sub === 'photos' ? 4.3e6 : 3e5) : {};
+  const b = M === 'POST' || M === 'PATCH' ? await body(req, sub === 'photos' || a === 'snap' ? 4.3e6 : 3e5) : {};
   const ip = s(req.headers['x-forwarded-for'] || 'local', 100).split(',')[0];
 
   if (a === 'me') {
@@ -155,6 +155,12 @@ async function route(req, res, path, url) {
     if (web) { try { text = await readSite(s(b.url, 2000)); } catch (e) { console.error('import', e.message); } }
     if (!text) return { notfound: true };
     try { await budget(); return (await convert(ai, text)) || { notfound: true }; } catch (e) { if (e.status === 429) throw e; return { rough: text }; }
+  }
+  if (a === 'snap' && M === 'POST') {
+    const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 4).map(p => jpeg(p).toString('base64'));
+    if (!photos.length) fail(400, 'Add a photo of the recipe first.');
+    await budget();
+    return (await readPhotos(ai, photos)) || { notfound: true };
   }
   if (a === 'recipes' && !id) {
     if (M === 'GET') {

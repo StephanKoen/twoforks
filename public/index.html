@@ -113,7 +113,7 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
   <div><button class="text" data-go="book">‹ Back to the book</button></div>
   <h1>So, what did we cook up?</h1>
   <p class="it">Tell it like a story. Ramble. We'll tidy up.</p>
-  <div class="row two"><button data-go="find">Search online</button><button data-go="web">I have a link</button></div>
+  <div class="row two"><button data-go="snap" style="flex-basis:100%">Photo of a recipe</button><button data-go="find">Search online</button><button data-go="web">I have a link</button></div>
   <button id="mic" aria-label="Talk"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hint" class="small">Tap here, then tap the microphone on your phone's keyboard and talk.</p>
   <textarea id="say" rows="8" aria-label="Your recipe, in your own words" placeholder="Tonight I made… you need 500 grams of… first you…"></textarea>
@@ -129,6 +129,20 @@ article .tags{flex-wrap:wrap;margin:0}article .tags button{background:none;color
   <p id="f-state" class="it">Search the internet, then import the one you like and make it yours.</p>
   <div id="f-list"></div>
   <p id="f-note" class="small" hidden>Stars and review counts come from each website and its own visitors. “Best rated” also counts how many people voted, so a few perfect scores don't beat thousands of good ones.</p>
+</section>
+
+<style>
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.pages:empty{display:none}.pages div{display:grid;gap:4px}.pages img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px}
+#e-pages summary{color:var(--gold);text-decoration:underline;text-underline-offset:4px}#e-pages img{display:block;width:100%;border-radius:4px;margin-bottom:12px}
+</style>
+<section id="snap" class="stack narrow" hidden>
+  <div><button class="text" data-go="add">‹ Back</button></div>
+  <h1>Got it on paper?</h1>
+  <p class="it">A cookbook page, Gran's handwriting or a screenshot. We'll read it, and you check it before it goes in the book.</p>
+  <div class="row two"><button id="s-cam">Take a photo</button><button id="s-pick">Choose photos</button></div>
+  <div id="s-pages" class="pages"></div>
+  <p id="s-tip" class="small">Up to 4 photos of one recipe. Get the whole page in, in good light.</p>
+  <button id="s-read" class="go" disabled>Read the recipe</button>
 </section>
 
 <section id="web" class="stack narrow" hidden>
@@ -185,6 +199,7 @@ article .plain{background:none;color:var(--film);border-color:var(--film)}summar
   <div><button class="text" id="cancel">‹ Leave it as it was</button></div>
   <h1 id="e-head">Fix it up</h1>
   <div id="e-miss" class="miss" hidden></div>
+  <details id="e-pages" hidden><summary>Check it against your photo</summary><div></div></details>
   <div id="e-askbox" class="stack" style="gap:10px" hidden><label>Tell Claude what to change<textarea id="e-ask" rows="2" placeholder="Make it for two, swap the butter for olive oil…"></textarea></label>
   <div class="row"><button id="e-change">Change it</button><button id="e-undo" class="text" hidden>Undo that change</button></div></div>
   <label>Name<input id="e-title"></label>
@@ -199,6 +214,8 @@ article .plain{background:none;color:var(--film);border-color:var(--film)}summar
 </section>
 </main>
 <input id="file" type="file" accept="image/*" multiple hidden>
+<input id="s-file" type="file" accept="image/*" multiple hidden>
+<input id="s-shot" type="file" accept="image/*" capture="environment" hidden>
 <dialog id="box" aria-label="Photo"><img id="b-img" alt=""><div class="stack" style="gap:12px;padding:16px">
   <p id="b-by" class="small"></p>
   <label>Caption<input id="b-cap" maxlength="300" placeholder="Who, where, how messy"></label>
