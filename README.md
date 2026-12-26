@@ -3,7 +3,7 @@
 Stephan and Meg's cookbook app. Plain HTML and JavaScript in `public/`, one Vercel Function in `api/index.js`, Postgres through `DATABASE_URL`.
 
 - **Database:** add Neon from the project's Storage tab. Tables are created on the first request.
-- **Claude:** `lib/ai.js` uses Vercel AI Gateway with the token Vercel gives each request, so there is no key to set.
+- **Claude:** `lib/ai.js` uses Vercel AI Gateway with the token Vercel gives each request, so there is no key to set. If the account may not use Claude (free credit only), it uses Gemini 2.5 Flash instead. Internet search needs paid credit.
 - **First run:** open the app and enter the one-time setup code. Only its SHA-256 fingerprint is in the code. To change it, set `SETUP_HASH` to a new fingerprint.
 - **Adding people:** Settings, then Invite. An invite for an existing name resets that person's password.
 - **Starting recipes:** `lib/seed.json`, loaded once at setup.
